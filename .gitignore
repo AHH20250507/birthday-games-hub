@@ -1,0 +1,13 @@
+__pycache__/
+.venv/
+*.pyc
+.env*
+cloud/
+*.log
+*.secret
+*.token
+*.mp4
+*.jpg
+*.jpeg
+example-game.json
+*.local.*
