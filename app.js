@@ -4,7 +4,7 @@ var GAMES = [];
 
 var LOCAL_PREVIEW = ['127.0.0.1','localhost',''].includes(location.hostname);
 var KEY=LOCAL_PREVIEW?'bgh_preview_github_v2':'bgh_github_v2';
-var AI_DEF={url:'https://ai666.live/v1',key:'',model:'gpt-5.6-sol'};
+var AI_DEF={url:'https://ai666.live/v1',key:'',model:'gpt-6.3-astra'};
 function blankPlan(){ return {id:'',name:'',theme:'',who:'',date:'',people:'',items:[],scriptReq:'',script:'',aiPlanReq:'',aiPlan:[],archived:false}; }
 var state={stars:[],logs:[],user:[],edits:{},hidden:[],aiGames:[],cur:blankPlan(),
   ai:{...AI_DEF,scriptPresets:['warm','time','link','ending'],scriptCustom:''},sync:{base:null,dirty:false,covers:[]},_ts:0};
@@ -19,7 +19,7 @@ function rawSave(dirty=false){
     if(localStorage.getItem(KEY)!==localSnapshot){PrivateSync.blockTab();return false;}
     const sync={...state.sync,dirty:dirty||state.sync.dirty};
     const data=PrivateSync.payload(state);
-    const saved=JSON.stringify({...data,sync,ai:{...data.ai,url:state.ai.url,model:state.ai.model}});
+    const saved=JSON.stringify({...data,sync,ai:{...data.ai,url:state.ai.url,model:state.ai.model,defaultModel:AI_DEF.model}});
     if(saved!==localSnapshot) localStorage.setItem(KEY,saved);
     localSnapshot=saved;state.sync=sync;return true;
   }catch(e){ return false; }
@@ -38,7 +38,13 @@ function load(){
     if(!text) return;
     const r=JSON.parse(text), data=PrivateSync.checked(r);
     const ai={...state.ai,...data.ai};
-    if(localSnapshot){ai.url=r.ai.url||AI_DEF.url;ai.model=r.ai.model||AI_DEF.model;}
+    if(localSnapshot){
+      ai.url=r.ai.url||AI_DEF.url;
+      // Old snapshots saved the bundled model even when the user never chose one.
+      const previousDefault=r.ai.defaultModel||'gpt-5.6-sol';
+      const followDefault=ai.url.replace(/\/+$/,'')===AI_DEF.url && r.ai.model===previousDefault;
+      ai.model=followDefault?AI_DEF.model:(r.ai.model||AI_DEF.model);
+    }
     state={...state,...data,cur:{...blankPlan(),...data.cur},ai,sync:localSnapshot?r.sync:state.sync};
     justMigrated=!localSnapshot;
     if(!localSnapshot&&!rawSave()) throw Error('无法复制原有内容');

@@ -20,7 +20,7 @@ REPO = 'AHH20250507/bgh-sync-data'
 BRANCH = 'main'
 ROOT = 'workbench-v2'
 AI_URL = 'https://ai666.live/v1/chat/completions'
-MODEL = 'gpt-5.6-sol'
+MODEL = 'gpt-6.3-astra'
 PROMPT = Path(__file__).with_name('vision.txt').read_text(encoding='utf-8-sig')
 CREDENTIAL = 'BirthdayGamesHub:ai666.live:v2'
 LEASE_MS = 10 * 60_000
@@ -59,7 +59,7 @@ def setup():
     if not key.isascii() or not key.isprintable():
         raise Unavailable('密钥含无效字符。')
     win32cred.CredWrite(dict(Type=win32cred.CRED_TYPE_GENERIC, TargetName=CREDENTIAL,
-                             UserName='BirthdayGamesHub', CredentialBlob=key.encode('utf-16-le'),
+                             UserName='BirthdayGamesHub', CredentialBlob=key,
                              Persist=win32cred.CRED_PERSIST_LOCAL_MACHINE), 0)
     print('已保存在当前 Windows 用户的凭据管理器中，不会同步密钥。')
 

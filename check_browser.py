@@ -68,6 +68,13 @@ def snap(p,name):
 def run(b):
  global p
  p=init(b,390);snap(p,'v2-home')
+ assert p.evaluate('state.ai.model')==desk.MODEL=='gpt-6.3-astra'
+ for url,model,expected in [('https://ai666.live/v1/','gpt-5.6-sol',desk.MODEL),('https://ai666.live/v1','custom','custom'),('https://other.example/v1','gpt-5.6-sol','gpt-5.6-sol')]:
+  p.evaluate('([url,model])=>{const v=PrivateSync.payload(state); v.ai={...v.ai,url,model}; localStorage.setItem(KEY,JSON.stringify(v));}',[url,model])
+  p.reload();assert p.evaluate('state.ai.model')==expected
+ p.evaluate('state.ai.url=AI_DEF.url;state.ai.model="gpt-5.6-sol";rawSave()');p.reload()
+ assert p.evaluate('state.ai.model')=='gpt-5.6-sol'
+ p.evaluate('localStorage.removeItem(KEY)');p.reload()
  old=p.evaluate('PrivateSync.payload(state)');old['cur'].update(name='测试',theme='生日会',script='稿件',people=16);old['ai'].update(key='old-key');old['sync']={'code':'old-sync'}
  p.evaluate('obj=>localStorage.setItem("bgh_v1",JSON.stringify(obj))',old);p.reload();assert p.evaluate('state.cur.script==="稿件" && state.ai.key==="" && !localStorage[KEY].includes("old-")');
  with p.expect_download() as info: connect(p)

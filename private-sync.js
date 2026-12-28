@@ -329,7 +329,7 @@ var PrivateSync = (function(){
     el.innerHTML=jobs.map(j=>{
       const saved=state.user.some(g=>g.video?.jobId===j.id);
       const button=(act,text)=>`<button class="btn sm" data-job="${j.id}" data-act="${act}">${text}</button>`;
-      return `<div class="vi-job"><div><strong>${saved?'已保存，等待同步':titles[j.status]}</strong>　${esc(j.game?.name||j.link)}${j.error?'<p>'+esc(j.error)+'</p>':''}${j.status==='pending'?'<small style="display:block">任务已保存。自动解析还需在电脑助手中配置 AI 密钥并启动任务处理。</small>':''}</div><div class="tbtns">`+
+      return `<div class="vi-job"><div><strong>${saved?'已保存，等待同步':titles[j.status]}</strong>　${esc(j.game?.name||j.link)}${j.error?'<p>'+esc(j.error)+'</p>':''}${j.status==='pending'?'<small style="display:block">链接已保存，不用重复提交。若一直在等待，请打开「生日会电脑助手」选 4 开始处理。首次使用请先选 1 设置密钥。</small>':''}</div><div class="tbtns">`+
         (!saved&&j.status==='ready'?button('review','查看草稿'):'')+(j.status==='failed'?button('retry','重试'):'')+(j.status!=='processing'&&!saved?button('remove','移除'):'')+'</div></div>';
     }).join('');
   }

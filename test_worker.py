@@ -1,6 +1,6 @@
 import json
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import uuid
 
 import httpx
@@ -36,6 +36,8 @@ class Desk(unittest.TestCase):
         with patch.object(w.httpx,'post',return_value=reply) as call:
             w.analyze(self.frames,'unused')
             body=call.call_args.kwargs['json']
+            self.assertEqual(call.call_args.args[0],'https://ai666.live/v1/chat/completions')
+            self.assertEqual(body['model'],'gpt-6.3-astra')
             self.assertEqual(len(body['messages'][1]['content']),12)
             self.assertNotIn('TITLE_EXCLUDED',str(body));self.assertNotIn('unused',str(body))
             self.assertFalse(call.call_args.kwargs['follow_redirects'])
@@ -51,6 +53,21 @@ class Desk(unittest.TestCase):
         with patch.object(w,'read_share') as read:
             with self.assertRaises(w.Unavailable):w.process({'link':'https://example.org/'},'dummy')
             read.assert_not_called()
+
+    def test_windows_setup_passes_text_to_credential_manager(self):
+        cred = Mock()
+        with patch.dict(w.sys.modules, {'win32cred': cred}), patch.object(w.sys, 'platform', 'win32'), \
+                patch.object(w.sys, 'stdin', Mock(isatty=lambda: True)), \
+                patch.object(w.getpass, 'getpass', return_value='  fake-value  '), patch('builtins.print') as log:
+            w.setup()
+            cred.CredWrite.assert_called_once()
+            item = cred.CredWrite.call_args.args[0]
+            self.assertEqual(item['TargetName'], w.CREDENTIAL)
+            self.assertEqual(item['CredentialBlob'], 'fake-value')
+            cred.CredRead.return_value = {'CredentialBlob': item['CredentialBlob'].encode('utf-16-le')}
+            with patch.dict(w.os.environ, {'BGH_AI_KEY': ''}):
+                self.assertEqual(w.key_for_worker(), 'fake-value')
+            self.assertNotIn('fake-value', str(log.call_args_list))
 
     def test_no_secret_no_queue_consumption(self):
         with patch.object(w,'claim') as claim:
