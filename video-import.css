@@ -87,3 +87,8 @@
 #sync_info,.vi-hint,.ehint{overflow-wrap:anywhere}#sync_info{margin:6px 0 14px}#sync_info[data-mode=ok]{color:#157149}
 #sync_info+.efield{margin:0 0 10px}.msection .ehint+.tbtns{margin-top:12px}
 @media(max-width:560px){.vi-strip{flex-basis:auto}.vi-strip img{max-height:210px}.vi-job>div{min-width:0}.vi-grid .vi-photo img{max-height:235px}.toolbar .tbtns{gap:6px;flex-wrap:wrap}.toolbar .btn.sm{font-size:13px;padding:8px 10px}}
+
+.desktop-connect{margin:12px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;line-height:1.6}
+.desktop-connect .btn{color:var(--blue)}.desktop-connect .ehint{flex:1 1 200px}
+.desktop-connect [hidden],#vi_connection[hidden]{display:none!important}
+#sync_notice[data-mode=init]{background:#edf5ff;border-color:#cedff3;color:#19466a}

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>电脑连接 · 绿怡生日会工作台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#f5f5f7;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif;color:#1d1d1f}main{width:min(440px,100%);padding:30px;border:1px solid #e6e8eb;border-radius:24px;background:white;box-shadow:0 10px 42px #252b370a}small{display:block;color:#626874;font-size:14px}strong{color:#0064c8;font-size:14px}h1{font-size:24px;line-height:1.3;margin:14px 0}p{margin:0 0 20px}button{display:block;background:#0071e3;color:#fff;border:0;border-radius:12px;font:inherit;font-weight:600;padding:11px;width:100%;cursor:pointer;margin:0 0 16px}button[hidden]{display:none}button:disabled{background:#687786}#off{background:#eff3f8;color:#184c7a}main[data-on] strong{color:#137246}
+</style>
+</head>
+<body>
+<main id="bgh-desktop-connect">
+<strong>绿怡生日会工作台 · 电脑助手</strong>
+<h1>用这台电脑的 GitHub 连接</h1>
+<p id="message" role="status">允许工作台通过本机助手读写你的私有游戏库、记忆图和视频任务。无需复制令牌，登录凭据只留在电脑上。</p>
+<button id="go" disabled>打开并连接工作台</button>
+<button id="off" hidden>断开连接</button>
+<small>仅连接 AHH20250507/bgh-sync-data。不会迁移旧库、开启自启动或自动调用 AI。使用时请保留这个标签页。</small>
+</main>
+<script nonce="__NONCE__">
+'use strict';
+if(location.origin!=='http://127.0.0.1:8741') throw Error('仅限本机连接页');
+const SITE='https://ahh20250507.github.io';
+const go=document.querySelector('#go'),off=document.querySelector('#off'),msg=document.querySelector('#message');
+let peer=null, port=null, allowed=false;
+function reset(text){
+  if(port){port.postMessage({type:'stop'});port.close();}
+  peer=port=null;allowed=false;go.hidden=false;off.hidden=true;go.disabled=false;
+  go.textContent='打开并连接工作台';msg.textContent=text;document.querySelector('main').removeAttribute('data-on');
+}
+function pair(){
+  if(!allowed||!peer||peer.closed) return;
+  if(port) port.close();
+  const channel=new MessageChannel(),local=channel.port1;
+  port=local;
+  local.onmessage=async({data})=>{
+    if(port!==local||!allowed) return;
+    if(data.type==='stop'){reset('已断开。电脑上的数据仍然保留。');return;}
+    if(data.type==='active'){
+      document.querySelector('main').dataset.on='yes';
+      msg.textContent='已连接。请回到生日会工作台继续使用。关闭此页即断开。';
+      peer.focus();return;
+    }
+    if(!Number.isSafeInteger(data.id)) return;
+    try{
+      const r=await fetch('/data',{method:'POST',redirect:'error',credentials:'omit',
+        headers:{'X-Workbench':'__KEY__','Content-Type':'application/json'},body:JSON.stringify(data)});
+      const result=r.ok&&r.status!==204?await r.json():null;
+      if(local===port) local.postMessage({id:data.id,status:r.status===204?404:r.status,result});
+    }catch{local.postMessage({id:data.id,status:503});}
+  };
+  go.hidden=true;off.hidden=false;msg.textContent='正在核对私有库…';
+  peer.postMessage({type:'bgh:port'},SITE,[channel.port2]);
+}
+window.addEventListener('message',e=>{
+  if(e.origin!==SITE||!e.source||e.data?.type!=='bgh:request') return;
+  if(allowed&&e.source===peer){pair();return;}
+  if(!allowed&&e.source===window.opener){peer=e.source;go.textContent='连接刚才的工作台';}
+});
+go.onclick=()=>{
+  allowed=true;
+  if(peer&&!peer.closed){pair();return;}
+  peer=window.open(SITE+'/birthday-games-hub/?v=desktop1#desktop','_blank');
+  if(!peer){reset('浏览器没有打开工作台。请允许本页打开工作台后重试。');return;}
+  go.hidden=true;off.hidden=false;msg.textContent='正在打开正式工作台，请保留本页。';
+};
+off.onclick=()=>reset('已断开。电脑上的数据仍然保留。');
+window.addEventListener('pagehide',()=>reset('已断开。'));
+setInterval(()=>{if(peer?.closed)reset('工作台已关闭。可重新打开。');},1500);
+go.disabled=false;
+if(window.opener) window.opener.postMessage({type:'bgh:hello'},SITE);
+</script>
+</body>
+</html>

@@ -72,7 +72,7 @@ var VideoImport = (function(){
     if(total) return '<div class="empty">没有符合筛选条件的游戏。</div>';
     const sample=samples()[0];
     return '<div class="vi-welcome"><div><h2>把看到的玩法，收进游戏库</h2><p>粘贴抖音分享文案，自动整理游戏规则。只留一张原片截图，方便下次认出玩法。</p>'+
-      '<div class="tbtns"><button class="btn primary" data-vi="start">'+ico('spark')+'AI 自动录入</button>'+
+      '<div class="tbtns"><button class="btn primary" data-vi="start">'+ico('spark')+'抖音 / 图文录入</button>'+
       (sample?'<button class="btn" data-vi="example">查看图文示例</button>':'')+'</div></div>'+
       (sample?'<button data-vi="example" class="vi-strip" aria-label="查看图文示例">'+[sample.video.frames[sample.video.cover||0]].map(f=>'<img src="'+f.src+'" alt="">').join('')+'<span>示例 · '+esc(sample.name)+'</span></button>':'')+'</div>';
   }
@@ -81,6 +81,7 @@ var VideoImport = (function(){
       <button class="vi-pick" data-vi="pick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="4"/><path fill="currentColor" stroke="none" d="m10 8 6 4-6 4z"/></svg><span id="vi_name">选择或拖入视频</span><small>最长 3 分钟 · 128 MB 以内</small></button>
       <button data-vi="clear" id="vi_clear" hidden>移除视频</button></div>
       <div class="vi-hint" id="vi_hint">支持整段分享文案。视频仅用于提取画面，保存时不保留原片。</div>
+      <div id="vi_connection" hidden>${LOCAL_PREVIEW?'':PrivateSync.desktopButton()}</div>
       <div id="vi_result" aria-live="polite"></div>`;
   }
   function mount(text){
@@ -111,6 +112,7 @@ var VideoImport = (function(){
     $('#vi_name').textContent=inputFile?inputFile.name:'选择或拖入视频';
     $('#vi_clear').hidden=!inputFile;
     $('#vi_image_section').hidden=video;
+    $('#vi_connection').hidden=!video||LOCAL_PREVIEW;
     $('#ai_go').innerHTML=ico('spark')+(video?(LOCAL_PREVIEW&&!state.ai.key?'提取视频截图':'一键解析游戏'):isShare(text)?'检查视频链接':'生成游戏');
     $('#vi_hint').textContent=video?(LOCAL_PREVIEW?'在本机临时提取画面，只保存一张原片截图。':'网页读不到原片时，会把链接交给电脑助手。可关闭页面，完成后在游戏库确认。仅将画面发给 AI 分析，不保存原视频。'):
         isShare(text)?'请重新复制有效的单条视频分享链接。':'抖音只需粘贴链接。没有可核实的动作画面就不会生成规则。';
@@ -216,6 +218,13 @@ var VideoImport = (function(){
         status('正在读取公开作品并提取画面，请稍候…');
         let r;
         if(!LOCAL_PREVIEW){
+          const reviewed=await PrivateSync.reviewed(link);
+          if(!box.isConnected||ctl.signal.aborted) return;
+          if(reviewed&&reviewed.video?.frames?.length===1&&sameSource({link},reviewed.video.source)){
+            closeModal();openEditor(null,reviewed);
+            $('#vi_editor').insertAdjacentHTML('afterbegin','<div class="vi-reviewed">来自本机已核对的原片草稿 · 未调用 AI，确认保存后才入库</div>');
+            return;
+          }
           if(state.ai.key){
             try{r=await browserFrames(link,ctl.signal);}catch{if(ctl.signal.aborted) return;}
           }

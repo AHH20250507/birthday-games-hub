@@ -45,6 +45,7 @@ def menu():
         print('3  测试一条公开视频（调用 AI，不入库）')
         print('4  现在开始处理排队任务（关闭窗口即停止）')
         print('5  开启或关闭登录 Windows 后自动运行')
+        print('6  连接正式工作台（使用本机 GitHub 登录，不需填写令牌）')
         print('0  退出')
         choice = input('请选择：').strip()
         try:
@@ -63,6 +64,10 @@ def menu():
                 worker.main()
             elif choice == '5':
                 startup()
+            elif choice == '6':
+                folder = Path(__file__).resolve().parent
+                subprocess.run([sys.executable, '-X', 'utf8', str(folder / 'desktop_link.py'), '--open',
+                                '--reviewed', str(folder.parent / 'one-cover.local.json')])
         except worker.Unavailable as exc:
             print(str(exc))
         except Exception:
